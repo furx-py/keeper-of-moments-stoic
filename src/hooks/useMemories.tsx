@@ -12,6 +12,9 @@ export interface Memory {
   created_at: string;
   updated_at: string;
   user_id: string;
+  completed?: boolean;
+  smart_answer?: string;
+  smart_question?: string;
 }
 
 export const useMemories = () => {
@@ -32,18 +35,21 @@ export const useMemories = () => {
 
       if (error) throw error;
       
-      // Type guard to ensure note_type is valid
-      const validMemories = (data || []).filter((item): item is Memory => {
-        return item.note_type && ['photo', 'note', 'voice', 'event'].includes(item.note_type);
-      }).map(item => ({
-        id: item.id,
-        title: item.title,
-        content: item.content || '',
-        note_type: item.note_type as 'photo' | 'note' | 'voice' | 'event',
-        created_at: item.created_at || '',
-        updated_at: item.updated_at || '',
-        user_id: item.user_id || ''
-      }));
+      // Filter and map data to ensure valid note_type
+      const validMemories = (data || [])
+        .filter(item => item.note_type && ['photo', 'note', 'voice', 'event'].includes(item.note_type))
+        .map(item => ({
+          id: item.id,
+          title: item.title,
+          content: item.content || '',
+          note_type: item.note_type as 'photo' | 'note' | 'voice' | 'event',
+          created_at: item.created_at || '',
+          updated_at: item.updated_at || '',
+          user_id: item.user_id || '',
+          completed: item.completed || false,
+          smart_answer: item.smart_answer || undefined,
+          smart_question: item.smart_question || undefined
+        }));
       
       setMemories(validMemories);
     } catch (error) {
@@ -81,7 +87,10 @@ export const useMemories = () => {
         note_type: data.note_type as 'photo' | 'note' | 'voice' | 'event',
         created_at: data.created_at || '',
         updated_at: data.updated_at || '',
-        user_id: data.user_id || ''
+        user_id: data.user_id || '',
+        completed: data.completed || false,
+        smart_answer: data.smart_answer || undefined,
+        smart_question: data.smart_question || undefined
       };
       
       setMemories(prev => [newMemory, ...prev]);
