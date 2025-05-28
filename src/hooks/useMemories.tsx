@@ -31,7 +31,21 @@ export const useMemories = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setMemories(data || []);
+      
+      // Type guard to ensure note_type is valid
+      const validMemories = (data || []).filter((item): item is Memory => {
+        return item.note_type && ['photo', 'note', 'voice', 'event'].includes(item.note_type);
+      }).map(item => ({
+        id: item.id,
+        title: item.title,
+        content: item.content || '',
+        note_type: item.note_type as 'photo' | 'note' | 'voice' | 'event',
+        created_at: item.created_at || '',
+        updated_at: item.updated_at || '',
+        user_id: item.user_id || ''
+      }));
+      
+      setMemories(validMemories);
     } catch (error) {
       console.error('Error fetching memories:', error);
       toast({
@@ -59,7 +73,18 @@ export const useMemories = () => {
 
       if (error) throw error;
       
-      setMemories(prev => [data, ...prev]);
+      // Type the returned data properly
+      const newMemory: Memory = {
+        id: data.id,
+        title: data.title,
+        content: data.content || '',
+        note_type: data.note_type as 'photo' | 'note' | 'voice' | 'event',
+        created_at: data.created_at || '',
+        updated_at: data.updated_at || '',
+        user_id: data.user_id || ''
+      };
+      
+      setMemories(prev => [newMemory, ...prev]);
       
       // Track analytics
       await supabase
@@ -76,7 +101,7 @@ export const useMemories = () => {
         description: "Memory saved successfully",
       });
       
-      return data;
+      return newMemory;
     } catch (error) {
       console.error('Error adding memory:', error);
       toast({
