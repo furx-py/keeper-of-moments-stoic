@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Camera, FileText, Mic, Calendar, X, Plus } from 'lucide-react';
+import { Camera, FileText, Mic, Calendar, X, Plus, Upload } from 'lucide-react';
 
 interface AddMemoryModalProps {
   isOpen: boolean;
@@ -19,6 +19,8 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
   const [content, setContent] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const memoryTypes = [
     { type: 'note' as const, icon: FileText, label: 'Note' },
@@ -38,15 +40,25 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
 
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSave = () => {
     if (!title.trim() || !content.trim()) return;
 
     onAddMemory({
       title: title.trim(),
       content: content.trim(),
-      type: memoryType,
-      tags,
-      image: memoryType === 'photo' ? '/placeholder.svg' : null
+      note_type: memoryType,
     });
 
     // Reset form
@@ -55,6 +67,8 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
     setTags([]);
     setNewTag('');
     setMemoryType('note');
+    setImageFile(null);
+    setImagePreview(null);
     onClose();
   };
 
@@ -62,7 +76,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md mx-auto rounded-2xl">
         <DialogHeader className="text-center">
-          <DialogTitle className="text-xl font-bold text-black">Capture Memory</DialogTitle>
+          <DialogTitle className="text-xl font-bold text-black dark:text-white">Capture Memory</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6">
@@ -75,8 +89,8 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
                 onClick={() => setMemoryType(type)}
                 className={`flex flex-col items-center p-3 h-auto space-y-1 ${
                   memoryType === type 
-                    ? 'bg-black text-white hover:bg-gray-800' 
-                    : 'hover:bg-gray-50'
+                    ? 'bg-black dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200' 
+                    : 'hover:bg-gray-50 dark:hover:bg-gray-800'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -85,13 +99,37 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
             ))}
           </div>
 
+          {/* Photo Upload for Photo Type */}
+          {memoryType === 'photo' && (
+            <div className="space-y-3">
+              <label className="block">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+                <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500">
+                  {imagePreview ? (
+                    <img src={imagePreview} alt="Preview" className="w-full h-32 object-cover rounded-lg" />
+                  ) : (
+                    <>
+                      <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Click to upload photo</p>
+                    </>
+                  )}
+                </div>
+              </label>
+            </div>
+          )}
+
           {/* Title Input */}
           <div>
             <Input
               placeholder="Memory title..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="bg-gray-100 border-0 rounded-xl text-sm"
+              className="bg-gray-100 dark:bg-gray-800 border-0 rounded-xl text-sm"
             />
           </div>
 
@@ -101,7 +139,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
               placeholder="Describe this memory..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="bg-gray-100 border-0 rounded-xl text-sm min-h-24 resize-none"
+              className="bg-gray-100 dark:bg-gray-800 border-0 rounded-xl text-sm min-h-24 resize-none"
             />
           </div>
 
@@ -113,7 +151,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
                 value={newTag}
                 onChange={(e) => setNewTag(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && addTag()}
-                className="bg-gray-100 border-0 rounded-xl text-sm"
+                className="bg-gray-100 dark:bg-gray-800 border-0 rounded-xl text-sm"
               />
               <Button
                 onClick={addTag}
@@ -130,7 +168,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
                 <Badge 
                   key={index} 
                   variant="secondary" 
-                  className="text-xs bg-gray-200 text-gray-700 pr-1"
+                  className="text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 pr-1"
                 >
                   {tag}
                   <button 
@@ -156,7 +194,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
             <Button
               onClick={handleSave}
               disabled={!title.trim() || !content.trim()}
-              className="flex-1 bg-black text-white rounded-xl hover:bg-gray-800 disabled:bg-gray-400"
+              className="flex-1 bg-black dark:bg-white text-white dark:text-black rounded-xl hover:bg-gray-800 dark:hover:bg-gray-200 disabled:bg-gray-400"
             >
               Save Memory
             </Button>

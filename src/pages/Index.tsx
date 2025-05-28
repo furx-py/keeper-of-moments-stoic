@@ -1,11 +1,31 @@
 
 import { useState } from 'react';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
+import { ThemeProvider } from '@/hooks/useTheme';
 import WelcomeScreen from '@/components/WelcomeScreen';
 import OnboardingFlow from '@/components/OnboardingFlow';
 import MainApp from '@/components/MainApp';
+import AuthScreen from '@/components/AuthScreen';
 
-const Index = () => {
+const AppContent = () => {
   const [currentScreen, setCurrentScreen] = useState<'welcome' | 'onboarding' | 'app'>('welcome');
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-black rounded-full animate-pulse mx-auto mb-4"></div>
+          <h1 className="text-2xl font-bold text-black mb-2">memory keeper.</h1>
+          <p className="text-gray-600">Loading your memories...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthScreen />;
+  }
 
   const handleStartJourney = () => {
     setCurrentScreen('onboarding');
@@ -20,7 +40,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {currentScreen === 'welcome' && (
         <WelcomeScreen onStartJourney={handleStartJourney} />
       )}
@@ -34,6 +54,16 @@ const Index = () => {
         <MainApp />
       )}
     </div>
+  );
+};
+
+const Index = () => {
+  return (
+    <ThemeProvider defaultTheme="system" storageKey="memory-keeper-theme">
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 };
 
