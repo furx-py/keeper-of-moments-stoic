@@ -12,10 +12,10 @@ const QuickAddMenu = ({ onAddMemory }: QuickAddMenuProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const menuItems = [
-    { type: 'note' as const, icon: FileText, label: 'Note', color: 'bg-green-500' },
-    { type: 'photo' as const, icon: Camera, label: 'Photo', color: 'bg-blue-500' },
-    { type: 'voice' as const, icon: Mic, label: 'Voice', color: 'bg-red-500' },
-    { type: 'event' as const, icon: Calendar, label: 'Event', color: 'bg-purple-500' },
+    { type: 'note' as const, icon: FileText, label: 'Note', color: 'bg-gray-700' },
+    { type: 'photo' as const, icon: Camera, label: 'Photo', color: 'bg-gray-600' },
+    { type: 'voice' as const, icon: Mic, label: 'Voice', color: 'bg-gray-800' },
+    { type: 'event' as const, icon: Calendar, label: 'Event', color: 'bg-gray-500' },
   ];
 
   const handleItemClick = (type: 'photo' | 'note' | 'voice' | 'event') => {
@@ -25,10 +25,10 @@ const QuickAddMenu = ({ onAddMemory }: QuickAddMenuProps) => {
 
   return (
     <div className="relative">
-      {/* Overlay */}
+      {/* Backdrop Blur */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black/20 z-40"
+          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40"
           onClick={() => setIsOpen(false)}
         />
       )}
@@ -45,23 +45,23 @@ const QuickAddMenu = ({ onAddMemory }: QuickAddMenuProps) => {
               <div
                 key={item.type}
                 className={cn(
-                  "transition-all duration-300 ease-out",
+                  "transition-all duration-300 ease-out flex items-center space-x-3",
                   isOpen ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
                 )}
                 style={{ transitionDelay: `${index * 50}ms` }}
               >
+                <span className="text-white font-medium text-sm">
+                  {item.label}
+                </span>
                 <Button
                   onClick={() => handleItemClick(item.type)}
                   className={cn(
-                    "w-14 h-14 rounded-full text-white shadow-lg hover:scale-110 transition-transform",
+                    "w-14 h-14 rounded-full text-white shadow-lg hover:scale-110 transition-transform border-none",
                     item.color
                   )}
                 >
                   <Icon className="w-6 h-6" />
                 </Button>
-                <span className="absolute right-16 top-1/2 -translate-y-1/2 bg-white px-3 py-1 rounded-full text-sm font-medium shadow-md whitespace-nowrap">
-                  {item.label}
-                </span>
               </div>
             );
           })}
@@ -72,7 +72,7 @@ const QuickAddMenu = ({ onAddMemory }: QuickAddMenuProps) => {
       <Button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-16 h-16 rounded-full bg-black text-white shadow-lg hover:bg-gray-800 transition-all duration-300",
+          "w-16 h-16 rounded-full bg-black text-white shadow-lg hover:bg-gray-800 transition-all duration-300 border-none",
           isOpen && "rotate-45"
         )}
       >
