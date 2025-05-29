@@ -32,15 +32,19 @@ const VoiceRecordingModal = ({ isOpen, onClose, onSave }: VoiceRecordingModalPro
   const handleSave = async () => {
     if (!title.trim()) return;
 
-    let audioFileUrl = null;
+    let finalContent = notes.trim() || 'Voice recording';
+    
     if (audioUrl) {
-      audioFileUrl = await saveRecording(title, notes);
+      const audioFileUrl = await saveRecording(title, notes);
+      if (audioFileUrl) {
+        // Include the audio URL in the content so it can be retrieved later
+        finalContent = `${finalContent}\n\nAudio: ${audioFileUrl}`;
+      }
     }
 
     onSave({
       title: title.trim(),
-      content: notes.trim() || 'Voice recording',
-      audioUrl: audioFileUrl || undefined,
+      content: finalContent,
     });
 
     // Reset form

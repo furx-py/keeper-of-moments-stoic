@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Memory } from '@/hooks/useMemories';
 import { Camera, FileText, Mic, Calendar, Play, Pause, BarChart3 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 
 interface MemoryCardProps {
   memory: Memory;
@@ -13,6 +13,7 @@ interface MemoryCardProps {
 const MemoryCard = ({ memory }: MemoryCardProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const getIcon = () => {
     switch (memory.note_type) {
@@ -53,14 +54,43 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
   };
 
   const handlePlayVoice = () => {
-    // TODO: Implement voice playback functionality
-    setIsPlaying(!isPlaying);
-    console.log('Playing voice note:', memory.id);
+    if (!memory.content.includes('http')) {
+      console.log('No audio URL found in memory');
+      return;
+    }
+
+    if (isPlaying) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+      setIsPlaying(false);
+    } else {
+      // Extract audio URL from content if it exists
+      const audioUrl = memory.content.match(/https?:\/\/[^\s]+/)?.[0];
+      if (audioUrl) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+        }
+        const audio = new Audio(audioUrl);
+        audioRef.current = audio;
+        audio.onended = () => setIsPlaying(false);
+        audio.onerror = () => {
+          console.error('Error playing audio');
+          setIsPlaying(false);
+        };
+        audio.play();
+        setIsPlaying(true);
+      }
+    }
   };
 
   const toggleAnalytics = () => {
     setShowAnalytics(!showAnalytics);
   };
+
+  // Check if this voice memory has an audio URL
+  const hasAudioUrl = memory.note_type === 'voice' && memory.content.includes('http');
 
   return (
     <Card className="bg-white dark:bg-gray-800 p-4 rounded-2xl hover:shadow-md transition-shadow">
@@ -75,7 +105,7 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
           </span>
         </div>
         <div className="flex items-center space-x-2">
-          {memory.note_type === 'voice' && (
+          {hasAudioUrl && (
             <Button
               onClick={handlePlayVoice}
               variant="ghost"
@@ -98,9 +128,15 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
       
       <h3 className="font-semibold text-black dark:text-white mb-2">{memory.title}</h3>
       
-      {memory.content && (
+      {memory.content && !hasAudioUrl && (
         <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-3 mb-3">
           {memory.content}
+        </p>
+      )}
+
+      {hasAudioUrl && (
+        <p className="text-gray-600 dark:text-gray-300 text-sm mb-3">
+          Voice recording - Click play to listen
         </p>
       )}
 

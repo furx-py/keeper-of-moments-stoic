@@ -1,11 +1,12 @@
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Camera, FileText, Mic, Calendar, X, Plus, Upload } from 'lucide-react';
+import { Camera, FileText, Mic, Calendar, X, Plus, Upload, Square, Play, Pause } from 'lucide-react';
+import { useVoiceRecording } from '@/hooks/useVoiceRecording';
 
 interface AddMemoryModalProps {
   isOpen: boolean;
@@ -21,6 +22,21 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
   const [newTag, setNewTag] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [time, setTime] = useState('12:00');
+  
+  const {
+    isRecording,
+    isPlaying,
+    audioUrl,
+    duration,
+    startRecording,
+    stopRecording,
+    playRecording,
+    stopPlayback,
+    saveRecording,
+    clearRecording,
+  } = useVoiceRecording();
 
   const memoryTypes = [
     { type: 'note' as const, icon: FileText, label: 'Note' },
@@ -52,14 +68,57 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
     }
   };
 
-  const handleSave = () => {
+  const handleRecord = () => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  };
+
+  const handlePlayback = () => {
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      playRecording();
+    }
+  };
+
+  const formatDuration = (ms: number) => {
+    const seconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(seconds / 60);
+    return `${minutes}:${(seconds % 60).toString().padStart(2, '0')}`;
+  };
+
+  const handleSave = async () => {
     if (!title.trim() || !content.trim()) return;
 
-    onAddMemory({
+    let finalContent = content.trim();
+    let memoryData: any = {
       title: title.trim(),
-      content: content.trim(),
+      content: finalContent,
       note_type: memoryType,
-    });
+    };
+
+    // Handle voice recording
+    if (memoryType === 'voice' && audioUrl) {
+      const audioFileUrl = await saveRecording(title, content);
+      if (audioFileUrl) {
+        finalContent = `${finalContent}\n\nAudio: ${audioFileUrl}`;
+        memoryData.content = finalContent;
+      }
+    }
+
+    // Handle event data
+    if (memoryType === 'event') {
+      const eventDateTime = new Date(`${date}T${time}`);
+      memoryData.metadata = {
+        event_date: eventDateTime.toISOString(),
+        tags,
+      };
+    }
+
+    onAddMemory(memoryData);
 
     // Reset form
     setTitle('');
@@ -69,12 +128,29 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
     setMemoryType('note');
     setImageFile(null);
     setImagePreview(null);
+    setDate(new Date().toISOString().split('T')[0]);
+    setTime('12:00');
+    clearRecording();
+    onClose();
+  };
+
+  const handleClose = () => {
+    setTitle('');
+    setContent('');
+    setTags([]);
+    setNewTag('');
+    setMemoryType('note');
+    setImageFile(null);
+    setImagePreview(null);
+    setDate(new Date().toISOString().split('T')[0]);
+    setTime('12:00');
+    clearRecording();
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto rounded-2xl">
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="max-w-md mx-auto rounded-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="text-center">
           <DialogTitle className="text-xl font-bold text-black dark:text-white">Capture Memory</DialogTitle>
         </DialogHeader>
@@ -99,7 +175,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
             ))}
           </div>
 
-          {/* Photo Upload for Photo Type */}
+          {/* Photo Upload Section */}
           {memoryType === 'photo' && (
             <div className="space-y-3">
               <label className="block">
@@ -123,6 +199,70 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
             </div>
           )}
 
+          {/* Voice Recording Section */}
+          {memoryType === 'voice' && (
+            <div className="space-y-3">
+              <div className="text-center">
+                <div className="flex justify-center items-center space-x-4 mb-4">
+                  <Button
+                    onClick={handleRecord}
+                    className={`w-16 h-16 rounded-full ${
+                      isRecording 
+                        ? 'bg-red-500 hover:bg-red-600' 
+                        : 'bg-black hover:bg-gray-800'
+                    } text-white`}
+                  >
+                    {isRecording ? <Square className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
+                  </Button>
+                  
+                  {audioUrl && (
+                    <Button
+                      onClick={handlePlayback}
+                      variant="outline"
+                      className="w-12 h-12 rounded-full"
+                    >
+                      {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                    </Button>
+                  )}
+                </div>
+
+                {isRecording && (
+                  <p className="text-red-500 font-medium">Recording...</p>
+                )}
+
+                {audioUrl && (
+                  <p className="text-gray-600">
+                    Duration: {formatDuration(duration)}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Event Date/Time Section */}
+          {memoryType === 'event' && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm text-gray-600 mb-1 block">Date</label>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="bg-gray-100 dark:bg-gray-800 border-0 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-gray-600 mb-1 block">Time</label>
+                <Input
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  className="bg-gray-100 dark:bg-gray-800 border-0 rounded-xl text-sm"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Title Input */}
           <div>
             <Input
@@ -136,14 +276,18 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
           {/* Content Input */}
           <div>
             <Textarea
-              placeholder="Describe this memory..."
+              placeholder={
+                memoryType === 'event' ? 'Event description...' :
+                memoryType === 'voice' ? 'Add notes about this recording...' :
+                'Describe this memory...'
+              }
               value={content}
               onChange={(e) => setContent(e.target.value)}
               className="bg-gray-100 dark:bg-gray-800 border-0 rounded-xl text-sm min-h-24 resize-none"
             />
           </div>
 
-          {/* Tags */}
+          {/* Tags Section */}
           <div>
             <div className="flex items-center space-x-2 mb-2">
               <Input
@@ -185,7 +329,7 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
           {/* Action Buttons */}
           <div className="flex space-x-3">
             <Button
-              onClick={onClose}
+              onClick={handleClose}
               variant="outline"
               className="flex-1 rounded-xl"
             >
