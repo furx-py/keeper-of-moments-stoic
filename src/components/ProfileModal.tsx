@@ -17,7 +17,6 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
   const { profile, updateProfile, uploadProfilePicture } = useProfile();
   const { theme, setTheme } = useTheme();
   const [username, setUsername] = useState(profile?.username || '');
-  const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -25,12 +24,19 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      return;
+    }
+
     setUploading(true);
     try {
-      const url = await uploadProfilePicture(file);
-      if (url) {
-        setProfilePicture(url);
-      }
+      await uploadProfilePicture(file);
     } catch (error) {
       console.error('Error uploading profile picture:', error);
     } finally {
@@ -66,8 +72,16 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
           <div className="text-center">
             <div className="relative inline-block">
               <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
-                {profilePicture ? (
-                  <img src={profilePicture} alt="Profile" className="w-full h-full object-cover" />
+                {profile?.avatar_url ? (
+                  <img 
+                    src={profile.avatar_url} 
+                    alt="Profile" 
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      // Fallback to default icon if image fails to load
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
                 ) : (
                   <User className="w-8 h-8 text-gray-500" />
                 )}
@@ -75,7 +89,7 @@ const ProfileModal = ({ isOpen, onClose }: ProfileModalProps) => {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="absolute -bottom-1 -right-1 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center hover:bg-gray-800 disabled:bg-gray-400"
+                className="absolute -bottom-1 -right-1 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center hover:bg-gray-800 disabled:bg-gray-400 transition-colors"
               >
                 <Camera className="w-4 h-4" />
               </button>

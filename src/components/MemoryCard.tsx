@@ -1,22 +1,20 @@
 
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Camera, FileText, Mic, Calendar } from 'lucide-react';
-
-interface Memory {
-  id: string;
-  title: string;
-  content: string;
-  created_at: string;
-  note_type: 'photo' | 'note' | 'voice' | 'event';
-}
+import { Button } from '@/components/ui/button';
+import { Memory } from '@/hooks/useMemories';
+import { Camera, FileText, Mic, Calendar, Play, Pause, BarChart3 } from 'lucide-react';
+import { useState } from 'react';
 
 interface MemoryCardProps {
   memory: Memory;
 }
 
 const MemoryCard = ({ memory }: MemoryCardProps) => {
-  const getTypeIcon = () => {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+
+  const getIcon = () => {
     switch (memory.note_type) {
       case 'photo':
         return <Camera className="w-4 h-4" />;
@@ -34,54 +32,133 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
   const getTypeColor = () => {
     switch (memory.note_type) {
       case 'photo':
-        return 'bg-blue-100 text-blue-600';
+        return 'bg-blue-100 text-blue-800';
       case 'note':
-        return 'bg-gray-100 text-gray-600';
+        return 'bg-green-100 text-green-800';
       case 'voice':
-        return 'bg-red-100 text-red-600';
+        return 'bg-red-100 text-red-800';
       case 'event':
-        return 'bg-purple-100 text-purple-600';
+        return 'bg-purple-100 text-purple-800';
       default:
-        return 'bg-gray-100 text-gray-600';
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
       day: 'numeric',
       year: 'numeric'
     });
   };
 
+  const handlePlayVoice = () => {
+    // TODO: Implement voice playback functionality
+    setIsPlaying(!isPlaying);
+    console.log('Playing voice note:', memory.id);
+  };
+
+  const toggleAnalytics = () => {
+    setShowAnalytics(!showAnalytics);
+  };
+
   return (
     <Card className="bg-white dark:bg-gray-800 p-4 rounded-2xl hover:shadow-md transition-shadow">
-      <div className="flex items-start space-x-3">
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1 ${getTypeColor()}`}>
-          {getTypeIcon()}
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex items-center space-x-2">
+          <Badge className={`${getTypeColor()} flex items-center space-x-1`}>
+            {getIcon()}
+            <span className="capitalize">{memory.note_type}</span>
+          </Badge>
+          <span className="text-sm text-gray-500 dark:text-gray-400">
+            {formatDate(memory.created_at)}
+          </span>
         </div>
-        
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="font-semibold text-black dark:text-white text-sm truncate">{memory.title}</h3>
-            <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0 ml-2">
-              {formatDate(memory.created_at)}
-            </span>
-          </div>
-          
-          <p className="text-sm text-gray-600 dark:text-gray-400 mb-3 line-clamp-2">{memory.content}</p>
-          
-          <div className="flex items-center justify-between">
-            <Badge 
-              variant="secondary" 
-              className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+        <div className="flex items-center space-x-2">
+          {memory.note_type === 'voice' && (
+            <Button
+              onClick={handlePlayVoice}
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
             >
-              {memory.note_type}
-            </Badge>
-          </div>
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </Button>
+          )}
+          <Button
+            onClick={toggleAnalytics}
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0"
+          >
+            <BarChart3 className="w-4 h-4" />
+          </Button>
         </div>
       </div>
+      
+      <h3 className="font-semibold text-black dark:text-white mb-2">{memory.title}</h3>
+      
+      {memory.content && (
+        <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-3 mb-3">
+          {memory.content}
+        </p>
+      )}
+
+      {memory.smart_question && (
+        <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-xl mb-3">
+          <p className="text-sm text-blue-700 dark:text-blue-300 font-medium mb-1">
+            Smart Question:
+          </p>
+          <p className="text-sm text-blue-600 dark:text-blue-400">
+            {memory.smart_question}
+          </p>
+        </div>
+      )}
+
+      {memory.smart_answer && (
+        <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-xl mb-3">
+          <p className="text-sm text-green-700 dark:text-green-300 font-medium mb-1">
+            Smart Answer:
+          </p>
+          <p className="text-sm text-green-600 dark:text-green-400">
+            {memory.smart_answer}
+          </p>
+        </div>
+      )}
+
+      {showAnalytics && (
+        <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-xl">
+          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Memory Analytics
+          </h4>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span className="text-gray-500 dark:text-gray-400">Created:</span>
+              <span className="ml-1 text-gray-700 dark:text-gray-300">
+                {formatDate(memory.created_at)}
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-500 dark:text-gray-400">Type:</span>
+              <span className="ml-1 text-gray-700 dark:text-gray-300 capitalize">
+                {memory.note_type}
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-500 dark:text-gray-400">Words:</span>
+              <span className="ml-1 text-gray-700 dark:text-gray-300">
+                {memory.content?.split(' ').length || 0}
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-500 dark:text-gray-400">Status:</span>
+              <span className="ml-1 text-gray-700 dark:text-gray-300">
+                {memory.completed ? 'Complete' : 'Active'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </Card>
   );
 };

@@ -20,13 +20,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Clean up any existing auth state on mount
+    const cleanupAuthState = () => {
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+          localStorage.removeItem(key);
+        }
+      });
+    };
+
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+      async (event, session) => {
         console.log('Auth state changed:', event, session?.user?.email);
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+
+        // Handle sign out cleanup
+        if (event === 'SIGNED_OUT') {
+          cleanupAuthState();
+        }
       }
     );
 
@@ -43,11 +57,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = async (email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      // Clean up before signing in
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+          localStorage.removeItem(key);
+        }
+      });
+
+      await supabase.auth.signOut({ scope: 'global' });
+
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
-      return { error };
+
+      if (error) throw error;
+
+      // Force reload on successful sign in
+      if (data.user) {
+        setTimeout(() => {
+          window.location.reload();
+        }, 100);
+      }
+
+      return { error: null };
     } catch (error) {
       console.error('Sign in error:', error);
       return { error };
@@ -74,7 +107,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'global' });
+      // Force reload on sign out
+      window.location.href = '/';
     } catch (error) {
       console.error('Sign out error:', error);
     }

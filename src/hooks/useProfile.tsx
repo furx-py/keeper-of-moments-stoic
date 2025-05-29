@@ -8,6 +8,7 @@ export interface UserProfile {
   id: string;
   user_id: string;
   username: string;
+  avatar_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -74,24 +75,38 @@ export const useProfile = () => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}/avatar.${fileExt}`;
 
+      // Upload file to storage
       const { error: uploadError } = await supabase.storage
         .from('profile-pictures')
         .upload(fileName, file, { upsert: true });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error('Storage upload error:', uploadError);
+        throw uploadError;
+      }
 
+      // Get public URL
       const { data } = supabase.storage
         .from('profile-pictures')
         .getPublicUrl(fileName);
+
+      // Update profile with new avatar URL
+      await updateProfile({ avatar_url: data.publicUrl });
+
+      toast({
+        title: "Success",
+        description: "Profile picture uploaded successfully",
+      });
 
       return data.publicUrl;
     } catch (error) {
       console.error('Error uploading profile picture:', error);
       toast({
         title: "Error",
-        description: "Failed to upload profile picture",
+        description: "Failed to upload profile picture. Please try again.",
         variant: "destructive",
       });
+      throw error;
     }
   };
 

@@ -2,10 +2,9 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, EyeOff, User, Mail, Lock } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react';
 
 const AuthScreen = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -46,8 +45,8 @@ const AuthScreen = () => {
           title: "Success",
           description: "Account created! Please check your email to verify your account.",
         });
-        setIsLogin(true); // Switch to login after successful signup
-        setPassword(''); // Clear password for security
+        setIsLogin(true);
+        setPassword('');
       }
     } catch (error) {
       toast({
@@ -61,28 +60,23 @@ const AuthScreen = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-black dark:bg-white rounded-full mx-auto mb-6 flex items-center justify-center">
-            <span className="text-2xl font-bold text-white dark:text-black">M</span>
-          </div>
-          <h1 className="text-4xl font-bold text-black dark:text-white mb-2">
-            memory keeper.
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 text-lg">
+        <div className="text-center mb-12">
+          <h1 className="text-3xl font-bold text-white mb-4">memory keeper.</h1>
+          <p className="text-gray-400 text-lg">
             {isLogin ? 'Welcome back to your memories' : 'Start your memory journey'}
           </p>
         </div>
 
         {/* Auth Form */}
-        <Card className="p-8 shadow-xl border-0 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
-          <div className="mb-6">
-            <h2 className="text-2xl font-semibold text-center text-gray-900 dark:text-white mb-2">
+        <div className="space-y-6">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl font-semibold text-white mb-2">
               {isLogin ? 'Sign In' : 'Create Account'}
             </h2>
-            <p className="text-center text-gray-600 dark:text-gray-400">
+            <p className="text-gray-400">
               {isLogin ? 'Access your memories' : 'Join the memory keeper community'}
             </p>
           </div>
@@ -96,7 +90,7 @@ const AuthScreen = () => {
                   placeholder="Username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="pl-12 h-12 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600 rounded-xl text-base"
+                  className="pl-12 h-12 bg-gray-700 border-gray-600 text-white placeholder-gray-400 rounded-xl text-base focus:border-white focus:ring-white"
                   required={!isLogin}
                 />
               </div>
@@ -109,7 +103,7 @@ const AuthScreen = () => {
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-12 h-12 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600 rounded-xl text-base"
+                className="pl-12 h-12 bg-gray-700 border-gray-600 text-white placeholder-gray-400 rounded-xl text-base focus:border-white focus:ring-white"
                 required
               />
             </div>
@@ -121,13 +115,13 @@ const AuthScreen = () => {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-12 pr-12 h-12 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600 rounded-xl text-base"
+                className="pl-12 pr-12 h-12 bg-gray-700 border-gray-600 text-white placeholder-gray-400 rounded-xl text-base focus:border-white focus:ring-white"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
               >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -136,11 +130,11 @@ const AuthScreen = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-12 bg-black dark:bg-white text-white dark:text-black rounded-xl hover:bg-gray-800 dark:hover:bg-gray-200 disabled:bg-gray-400 text-base font-medium transition-all duration-200"
+              className="w-full h-12 bg-white text-black rounded-xl hover:bg-gray-100 disabled:bg-gray-400 text-base font-medium transition-all duration-200"
             >
               {loading ? (
                 <div className="flex items-center space-x-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></div>
                   <span>Please wait...</span>
                 </div>
               ) : (
@@ -149,31 +143,31 @@ const AuthScreen = () => {
             </Button>
           </form>
 
-          <div className="mt-8 text-center">
+          <div className="text-center">
             <button
               onClick={() => {
                 setIsLogin(!isLogin);
-                setPassword(''); // Clear password when switching
-                setUsername(''); // Clear username when switching
+                setPassword('');
+                setUsername('');
               }}
-              className="text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition-colors duration-200 text-base"
+              className="text-gray-400 hover:text-white transition-colors duration-200 text-base"
             >
               {isLogin ? (
                 <>
-                  Don't have an account? <span className="font-medium text-black dark:text-white">Sign up</span>
+                  Don't have an account? <span className="font-medium text-white">Sign up</span>
                 </>
               ) : (
                 <>
-                  Already have an account? <span className="font-medium text-black dark:text-white">Sign in</span>
+                  Already have an account? <span className="font-medium text-white">Sign in</span>
                 </>
               )}
             </button>
           </div>
-        </Card>
+        </div>
 
         {/* Footer */}
         <div className="text-center mt-8">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-gray-500">
             Secure • Private • Your memories, your way
           </p>
         </div>

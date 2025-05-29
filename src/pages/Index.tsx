@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { ThemeProvider } from '@/hooks/useTheme';
 import WelcomeScreen from '@/components/WelcomeScreen';
@@ -9,7 +9,17 @@ import AuthScreen from '@/components/AuthScreen';
 
 const AppContent = () => {
   const [currentScreen, setCurrentScreen] = useState<'welcome' | 'onboarding' | 'app'>('welcome');
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    // Check if user has completed onboarding
+    const onboardingComplete = localStorage.getItem('onboarding-complete');
+    if (onboardingComplete === 'true') {
+      setHasCompletedOnboarding(true);
+      setCurrentScreen('app');
+    }
+  }, []);
 
   if (loading) {
     return (
@@ -27,11 +37,18 @@ const AppContent = () => {
     return <AuthScreen />;
   }
 
+  // If user is logged in and has completed onboarding, go straight to app
+  if (hasCompletedOnboarding) {
+    return <MainApp />;
+  }
+
   const handleStartJourney = () => {
     setCurrentScreen('onboarding');
   };
 
   const handleOnboardingComplete = () => {
+    localStorage.setItem('onboarding-complete', 'true');
+    setHasCompletedOnboarding(true);
     setCurrentScreen('app');
   };
 

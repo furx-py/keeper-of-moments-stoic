@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft, X, Camera, FileText, Mic, Calendar } from 'lucide-react';
 
 interface OnboardingFlowProps {
   onComplete: () => void;
@@ -52,10 +52,35 @@ const OnboardingFlow = ({ onComplete, onBack }: OnboardingFlowProps) => {
           className="text-lg p-4 border-0 bg-gray-100 rounded-2xl min-h-32 resize-none"
         />
       )
+    },
+    {
+      title: "Features you can use",
+      content: (
+        <div className="grid grid-cols-2 gap-4">
+          <Card className="bg-white p-6 rounded-2xl text-center">
+            <Camera className="w-8 h-8 bg-black text-white rounded-full p-2 mx-auto mb-3" />
+            <h4 className="font-semibold text-black mb-2">Photos</h4>
+            <p className="text-sm text-gray-600">Capture visual memories</p>
+          </Card>
+          <Card className="bg-white p-6 rounded-2xl text-center">
+            <FileText className="w-8 h-8 bg-black text-white rounded-full p-2 mx-auto mb-3" />
+            <h4 className="font-semibold text-black mb-2">Notes</h4>
+            <p className="text-sm text-gray-600">Write your thoughts</p>
+          </Card>
+          <Card className="bg-white p-6 rounded-2xl text-center">
+            <Mic className="w-8 h-8 bg-black text-white rounded-full p-2 mx-auto mb-3" />
+            <h4 className="font-semibold text-black mb-2">Voice</h4>
+            <p className="text-sm text-gray-600">Record audio memories</p>
+          </Card>
+          <Card className="bg-white p-6 rounded-2xl text-center">
+            <Calendar className="w-8 h-8 bg-black text-white rounded-full p-2 mx-auto mb-3" />
+            <h4 className="font-semibold text-black mb-2">Events</h4>
+            <p className="text-sm text-gray-600">Track special moments</p>
+          </Card>
+        </div>
+      )
     }
   ];
-
-  const progressWidth = ((currentStep + 1) / steps.length) * 100;
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
@@ -117,7 +142,7 @@ const OnboardingFlow = ({ onComplete, onBack }: OnboardingFlowProps) => {
           }
           className="bg-black text-white rounded-full py-4 text-lg font-medium hover:bg-gray-800 transition-colors disabled:bg-gray-400"
         >
-          {currentStep < steps.length - 1 ? 'next' : 'start capturing memories'}
+          {currentStep < steps.length - 1 ? 'Continue' : 'Start capturing memories'}
         </Button>
       </div>
     </div>
