@@ -54,8 +54,14 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
   };
 
   const handlePlayVoice = () => {
-    if (!memory.content.includes('http')) {
-      console.log('No audio URL found in memory');
+    // Extract audio URL from content - look for Audio: prefix
+    const audioUrlMatch = memory.content.match(/Audio:\s*(https?:\/\/[^\s\n]+)/);
+    const audioUrl = audioUrlMatch ? audioUrlMatch[1] : null;
+    
+    console.log('Attempting to play audio:', audioUrl);
+    
+    if (!audioUrl) {
+      console.log('No audio URL found in memory content');
       return;
     }
 
@@ -66,22 +72,25 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
       }
       setIsPlaying(false);
     } else {
-      // Extract audio URL from content if it exists
-      const audioUrl = memory.content.match(/https?:\/\/[^\s]+/)?.[0];
-      if (audioUrl) {
-        if (audioRef.current) {
-          audioRef.current.pause();
-        }
-        const audio = new Audio(audioUrl);
-        audioRef.current = audio;
-        audio.onended = () => setIsPlaying(false);
-        audio.onerror = () => {
-          console.error('Error playing audio');
-          setIsPlaying(false);
-        };
-        audio.play();
-        setIsPlaying(true);
+      if (audioRef.current) {
+        audioRef.current.pause();
       }
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+      audio.onended = () => setIsPlaying(false);
+      audio.onerror = (e) => {
+        console.error('Error playing audio:', e);
+        setIsPlaying(false);
+      };
+      audio.onloadstart = () => console.log('Audio loading started');
+      audio.oncanplay = () => console.log('Audio can play');
+      audio.play().then(() => {
+        console.log('Audio started playing');
+        setIsPlaying(true);
+      }).catch(e => {
+        console.error('Failed to play audio:', e);
+        setIsPlaying(false);
+      });
     }
   };
 
@@ -90,7 +99,16 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
   };
 
   // Check if this voice memory has an audio URL
-  const hasAudioUrl = memory.note_type === 'voice' && memory.content.includes('http');
+  const hasAudioUrl = memory.note_type === 'voice' && memory.content.includes('Audio:');
+
+  // Get display content (without the Audio: URL part for voice memories)
+  const getDisplayContent = () => {
+    if (memory.note_type === 'voice' && hasAudioUrl) {
+      // Remove the Audio: URL part from display
+      return memory.content.split('\n\nAudio:')[0] || 'Voice recording';
+    }
+    return memory.content;
+  };
 
   return (
     <Card className="bg-white dark:bg-gray-800 p-4 rounded-2xl hover:shadow-md transition-shadow">
@@ -128,15 +146,9 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
       
       <h3 className="font-semibold text-black dark:text-white mb-2">{memory.title}</h3>
       
-      {memory.content && !hasAudioUrl && (
+      {getDisplayContent() && (
         <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-3 mb-3">
-          {memory.content}
-        </p>
-      )}
-
-      {hasAudioUrl && (
-        <p className="text-gray-600 dark:text-gray-300 text-sm mb-3">
-          Voice recording - Click play to listen
+          {getDisplayContent()}
         </p>
       )}
 
@@ -183,7 +195,7 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
             <div>
               <span className="text-gray-500 dark:text-gray-400">Words:</span>
               <span className="ml-1 text-gray-700 dark:text-gray-300">
-                {memory.content?.split(' ').length || 0}
+                {getDisplayContent()?.split(' ').length || 0}
               </span>
             </div>
             <div>
@@ -192,6 +204,12 @@ const MemoryCard = ({ memory }: MemoryCardProps) => {
                 {memory.completed ? 'Complete' : 'Active'}
               </span>
             </div>
+            {hasAudioUrl && (
+              <div className="col-span-2">
+                <span className="text-gray-500 dark:text-gray-400">Audio:</span>
+                <span className="ml-1 text-gray-700 dark:text-gray-300">Available</span>
+              </div>
+            )}
           </div>
         </div>
       )}

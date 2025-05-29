@@ -1,5 +1,4 @@
-
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,10 +11,11 @@ interface AddMemoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddMemory: (memory: any) => void;
+  initialType?: 'photo' | 'note' | 'voice' | 'event';
 }
 
-const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) => {
-  const [memoryType, setMemoryType] = useState<'photo' | 'note' | 'voice' | 'event'>('note');
+const AddMemoryModal = ({ isOpen, onClose, onAddMemory, initialType = 'note' }: AddMemoryModalProps) => {
+  const [memoryType, setMemoryType] = useState<'photo' | 'note' | 'voice' | 'event'>(initialType);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -37,6 +37,11 @@ const AddMemoryModal = ({ isOpen, onClose, onAddMemory }: AddMemoryModalProps) =
     saveRecording,
     clearRecording,
   } = useVoiceRecording();
+
+  // Update memoryType when initialType changes
+  useEffect(() => {
+    setMemoryType(initialType);
+  }, [initialType]);
 
   const memoryTypes = [
     { type: 'note' as const, icon: FileText, label: 'Note' },
